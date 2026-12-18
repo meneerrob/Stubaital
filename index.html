@@ -322,8 +322,8 @@ function kaartInit(){
   if(!window.L){ $('kaartStatus').textContent='Kaart kon niet geladen worden.'; return; }
   var mobiel = L.Browser.mobile;
   kaart = L.map('map',{dragging:!mobiel, tap:false, scrollWheelZoom:false, zoomSnap:.25});
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    {subdomains:'abcd', maxZoom:17, attribution:'© OpenStreetMap · © CARTO'}).addTo(kaart);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {maxZoom:17, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-bijdragers'}).addTo(kaart);
   kaart.setView([49.6,9.2],5);
   if(mobiel){
     var Knop = L.Control.extend({options:{position:'topright'}, onAdd:function(){
