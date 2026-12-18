@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Stubaital Afteller</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2433">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stubaital">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{
+  --bg:#0e2433; --card:#16344a; --card2:#1b4059; --ink:#f4f1ea; --muted:#9db6c8;
+  --accent:#ffb454; --green:#5fd0a0; --line:rgba(255,255,255,.10);
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Avenir Next",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%}
+body{min-height:100dvh;padding-bottom:calc(var(--safe-b) + 24px)}
+main{max-width:560px;margin:0 auto}
+a{color:inherit}
+
+/* Hero */
+.hero{position:relative;padding-top:var(--safe-t)}
+.hero svg{display:block;width:100%;height:auto}
+.hero .titel{position:absolute;left:0;right:0;top:calc(var(--safe-t) + 12px);text-align:center;
+  font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.hero .titel b{display:block;font-size:22px;letter-spacing:.02em;text-transform:none;margin-top:2px}
+
+/* Chips */
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 16px 4px}
+.chip{background:var(--card);border-radius:16px;padding:10px 8px;text-align:center;border:1px solid var(--line)}
+.chip b{display:block;font-size:24px;font-variant-numeric:tabular-nums;line-height:1.1}
+.chip span{font-size:12px;color:var(--muted)}
+.sub{padding:6px 16px 0;text-align:center;font-size:13px;color:var(--muted)}
+
+/* Cards */
+.card{margin:16px 16px 0;background:var(--card);border-radius:22px;border:1px solid var(--line);overflow:hidden}
+.card h2{margin:0;padding:14px 16px 0;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.card .meta{padding:2px 16px 10px;font-size:13px;color:var(--muted)}
+
+/* Kaart */
+#map{display:block;width:100%;height:auto}
+#map text{font-family:inherit}
+.lbl{font-size:11px;fill:#e8f0f6;paint-order:stroke;stroke:#16344a;stroke-width:3px;stroke-linejoin:round}
+.lbl.big{font-size:12.5px;font-weight:700;fill:#fff}
+
+/* Foto's */
+.foto{position:relative;aspect-ratio:16/11;background:linear-gradient(160deg,#2a5d7e,#16344a);cursor:pointer;user-select:none}
+.foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s ease}
+.foto img.on{opacity:1}
+.foto .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 14px 10px;
+  background:linear-gradient(transparent,rgba(5,15,25,.78));font-size:13px;display:flex;justify-content:space-between;gap:10px;align-items:flex-end}
+.foto .cap a{font-size:11px;opacity:.8;white-space:nowrap}
+.dots{display:flex;gap:5px;justify-content:center;padding:10px 0 12px}
+.dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.22);transition:.3s}
+.dots i.on{background:var(--accent);width:16px;border-radius:3px}
+.foto .leeg{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:20px;color:var(--muted);font-size:14px}
+
+/* Weer */
+.nu{display:flex;align-items:center;gap:14px;padding:4px 16px 12px}
+.nu .ico{font-size:54px;line-height:1}
+.nu .t{font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.nu .d{font-size:14px;color:var(--muted);margin-top:4px}
+.dagen{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:0 10px 14px}
+.dag{background:var(--card2);border-radius:14px;padding:10px 2px;text-align:center}
+.dag .n{font-size:12px;color:var(--muted);text-transform:capitalize}
+.dag .e{font-size:26px;margin:4px 0}
+.dag .mx{font-weight:700;font-size:15px}
+.dag .mn{font-size:12px;color:var(--muted)}
+.dag .r{font-size:11px;color:#7fc4ff;margin-top:3px;min-height:14px}
+.status{padding:0 16px 14px;font-size:12px;color:var(--muted)}
+
+footer{margin:22px 20px 0;font-size:11.5px;line-height:1.5;color:var(--muted);text-align:center}
+
+/* Feest */
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
+.feest .hero .titel b{color:var(--accent)}
+
+/* Hero-animaties */
+.spin{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bob{animation:bob .55s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-1.6px)}}
+.weg{animation:weg .6s linear infinite}
+@keyframes weg{to{stroke-dashoffset:-32}}
+.wolk{animation:wolk 60s linear infinite}
+@keyframes wolk{from{transform:translateX(-120px)}to{transform:translateX(520px)}}
+.puls{animation:puls 1.8s ease-in-out infinite}
+@keyframes puls{50%{transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<main>
+
+<!-- Hero: auto met aanhanger -->
+<section class="hero" aria-label="Aftellen">
+  <svg viewBox="0 0 400 230" role="img" aria-label="Auto met aanhanger waarop het aantal dagen staat">
+    <defs>
+      <linearGradient id="hemel" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#16465f"/><stop offset=".55" stop-color="#4c86a8"/><stop offset="1" stop-color="#f3c78a"/>
+      </linearGradient>
+    </defs>
+    <rect width="400" height="230" fill="url(#hemel)"/>
+    <circle cx="322" cy="92" r="22" fill="#ffe1a0" opacity=".9"/>
+    <g class="wolk" opacity=".7"><ellipse cx="60" cy="70" rx="34" ry="9" fill="#fff"/><ellipse cx="84" cy="64" rx="22" ry="9" fill="#fff"/></g>
+    <g class="wolk" style="animation-duration:90s;animation-delay:-40s" opacity=".5"><ellipse cx="30" cy="104" rx="28" ry="7" fill="#fff"/><ellipse cx="50" cy="99" rx="18" ry="7" fill="#fff"/></g>
+    <!-- bergen -->
+    <path d="M0 160 L0 118 L48 78 L78 104 L132 50 L184 108 L228 66 L282 112 L326 84 L400 126 L400 160Z" fill="#7a98b6"/>
+    <path d="M132 50 L112 78 L124 72 L134 82 L146 70 Z M48 78 L34 92 L44 88 L52 96 L60 88Z M228 66 L210 86 L222 80 L230 90 L242 80Z" fill="#fff" opacity=".95"/>
+    <path d="M0 172 Q70 126 140 158 T270 148 T400 160 L400 182 L0 182Z" fill="#2f6b55"/>
+    <g fill="#1f4f3f">
+      <path d="M20 168 l9 -26 l9 26z M34 170 l7 -20 l7 20z M352 164 l9 -28 l9 28z M370 166 l7 -20 l7 20z M316 168 l7 -20 l7 20z"/>
+    </g>
+    <!-- weg -->
+    <rect y="176" width="400" height="54" fill="#2b3340"/>
+    <rect y="176" width="400" height="4" fill="#3d4757"/>
+    <line class="weg" x1="0" y1="212" x2="440" y2="212" stroke="#f3d479" stroke-width="3" stroke-dasharray="18 14"/>
+
+    <!-- auto + aanhanger -->
+    <g transform="translate(6,194) scale(.98)">
+      <g class="bob">
+        <!-- aanhanger -->
+        <rect x="14" y="-98" width="152" height="70" rx="10" fill="#f4e7cf" stroke="#c9b48d" stroke-width="2"/>
+        <rect x="14" y="-98" width="152" height="9" rx="4" fill="#d9c7a0"/>
+        <rect x="10" y="-30" width="160" height="7" rx="3" fill="#596270"/>
+        <path d="M166 -34 L204 -30" stroke="#596270" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="205" cy="-29" r="4" fill="#3b4350"/>
+        <text id="trailerGetal" x="90" y="-52" text-anchor="middle" font-size="46" font-weight="800" fill="#c2412f"
+              font-family="'Avenir Next','Arial Rounded MT Bold',-apple-system,system-ui,sans-serif">198</text>
+        <text id="trailerLabel" x="90" y="-35" text-anchor="middle" font-size="14" font-weight="700" letter-spacing="2" fill="#6b5a3a"
+              font-family="-apple-system,system-ui,sans-serif">DAGEN</text>
+        <!-- auto -->
+        <path d="M206 -26 L206 -50 Q206 -58 216 -60 L246 -63 Q258 -90 288 -92 L330 -92 Q350 -90 358 -66 L374 -60 Q386 -56 386 -44 L386 -26 Z" fill="#e2564a"/>
+        <path d="M256 -64 Q264 -84 286 -85 L302 -85 L302 -64 Z M308 -85 L330 -85 Q343 -83 349 -66 L308 -66 Z" fill="#bfe3f2"/>
+        <rect x="263" y="-94" width="52" height="3.5" rx="1.7" fill="#3b4350"/>
+        <rect x="268" y="-112" width="40" height="19" rx="8" fill="#ffb454"/>
+        <rect x="274" y="-107" width="28" height="6" rx="3" fill="#e08a22"/>
+        <circle cx="379" cy="-46" r="4.5" fill="#fff3b0"/>
+        <rect x="204" y="-44" width="5" height="9" rx="2" fill="#a52a22"/>
+      </g>
+      <!-- wielen -->
+      <g transform="translate(90,-15)"><g class="spin"><circle r="15" fill="#1b1f27"/><circle r="7" fill="#9aa3b2"/><path d="M-7 0H7M0 -7V7" stroke="#59616f" stroke-width="2"/></g></g>
+      <g transform="translate(240,-17)"><g class="spin"><circle r="18" fill="#1b1f27"/><circle r="8.5" fill="#9aa3b2"/><path d="M-8.5 0H8.5M0 -8.5V8.5" stroke="#59616f" stroke-width="2"/></g></g>
+      <g transform="translate(348,-17)"><g class="spin"><circle r="18" fill="#1b1f27"/><circle r="8.5" fill="#9aa3b2"/><path d="M-8.5 0H8.5M0 -8.5V8.5" stroke="#59616f" stroke-width="2"/></g></g>
+    </g>
+  </svg>
+  <div class="titel">4 juli 2027<b id="kop">Naar Stubaital</b></div>
+</section>
+
+<div class="chips" aria-live="off">
+  <div class="chip"><b id="cWeken">–</b><span>weken</span></div>
+  <div class="chip"><b id="cDagen">–</b><span>dagen</span></div>
+  <div class="chip"><b id="cUren">–</b><span>uur tot vertrek</span></div>
+</div>
+<div class="sub" id="sub">Huttentocht Stubaier Höhenweg · Oostenrijk</div>
+
+<!-- Routekaart -->
+<section class="card">
+  <h2>Onderweg</h2>
+  <div class="meta" id="kmTekst">Apeldoorn → Neustift im Stubaital</div>
+  <svg id="map" viewBox="0 0 300 380" role="img" aria-label="Gestileerde kaart van de route van Apeldoorn naar Stubaital">
+    <defs>
+      <radialGradient id="kaartglow" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#2a5d7e" stop-opacity=".55"/><stop offset="1" stop-color="#16344a" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="300" height="380" fill="url(#kaartglow)"/>
+    <g id="grid" stroke="rgba(255,255,255,.06)" stroke-width="1"></g>
+    <path id="routeBasis" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 9"/>
+    <path id="routeKlaar" fill="none" stroke="#ffb454" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1000" stroke-dasharray="0 1000"/>
+    <g id="steden"></g>
+    <g id="auto"><circle r="13" fill="#ffb454" opacity=".25" class="puls" style="transform-box:fill-box;transform-origin:center"/><text id="autoEmoji" text-anchor="middle" dominant-baseline="central" font-size="19">🚗</text></g>
+  </svg>
+</section>
+
+<!-- Foto's -->
+<section class="card">
+  <h2>Stubaier Höhenweg</h2>
+  <div class="foto" id="foto" role="button" aria-label="Volgende foto">
+    <img id="f0" alt=""><img id="f1" alt="">
+    <div class="leeg" id="fotoLeeg">Foto's laden… (verbind met internet voor de eerste keer)</div>
+    <div class="cap"><span id="fotoTitel"></span><a id="fotoLink" href="#" target="_blank" rel="noopener">auteur &amp; licentie</a></div>
+  </div>
+  <div class="dots" id="dots"></div>
+</section>
+
+<!-- Weer -->
+<section class="card">
+  <h2>Weer in Stubaital</h2>
+  <div class="meta">Neustift im Stubaital · ca. 1.000 m</div>
+  <div class="nu">
+    <div class="ico" id="wIco">⛰️</div>
+    <div><div class="t" id="wTemp">–°</div><div class="d" id="wTxt">Weer wordt geladen…</div></div>
+  </div>
+  <div class="dagen" id="wDagen"></div>
+  <div class="status" id="wStatus"></div>
+</section>
+
+<footer>
+  Foto's: <a href="https://commons.wikimedia.org/wiki/Category:Stubaier_H%C3%B6henweg" target="_blank" rel="noopener">Wikimedia Commons</a> (vrije licenties, tik op een bijschrift voor auteur en licentie) ·
+  Weer: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a><br>
+  Route is een gestileerde schets, geen navigatie.
+</footer>
+</main>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- Instellingen ---------- */
+var TARGET = new Date(2027, 6, 4, 0, 0, 0);      // 4 juli 2027, 00:00 lokale tijd
+var START  = new Date(2026, 11, 18);              // de auto vertrekt 18 dec 2026 in Apeldoorn
+var ROUTE_KM = 1000;                              // ruwe schatting Apeldoorn → Neustift
+var LAT = 47.1096, LON = 11.3153;                 // Neustift im Stubaital
+
+var FOTOS = [
+  'Abstieg Innsbrucker Hütte in das Pinnistal.jpg',
+  'Blick auf die Franz-Senn-Hütte.jpg',
+  'Blick Richtung Sulzenau Hütte.jpg',
+  'Etappe zwischen Nürnberger Hütte und Bremer Hütte.jpg',
+  'Kurz vor der Bremer Hütte.jpg',
+  'Kurz vor der Neuen Regensburger Hütte.jpg',
+  'Stubai-Elfer-StubaierHöhenweg-n.jpg',
+  'Stubai-Pinnistal-2.jpg',
+  'Stubaier Höhenweg 2010 (6672456223).jpg',
+  'Sulzenau Alm (29299443294).jpg',
+  'Sulzenau Alm (29926857295).jpg'
+];
+
+// Gestileerde route (lat, lon) van Apeldoorn naar Neustift via A50/A12/A3/A9/A8/A12/A13
+var STEDEN = [
+  {n:'Apeldoorn',   la:52.21, lo:5.97,  a:'start', dx:10,  dy:-8, big:1},
+  {n:'Arnhem',      la:51.98, lo:5.91,  skip:1},
+  {n:'Oberhausen',  la:51.47, lo:6.85,  skip:1},
+  {n:'Köln',        la:50.94, lo:6.96,  a:'end',   dx:-9,  dy:4},
+  {n:'Frankfurt',   la:50.11, lo:8.68,  a:'end',   dx:-9,  dy:4},
+  {n:'Würzburg',    la:49.79, lo:9.93,  skip:1},
+  {n:'Nürnberg',    la:49.45, lo:11.08, a:'end',   dx:-9,  dy:4},
+  {n:'Ingolstadt',  la:48.76, lo:11.42, skip:1},
+  {n:'München',     la:48.14, lo:11.58, a:'end',   dx:-9,  dy:4},
+  {n:'Rosenheim',   la:47.86, lo:12.12, skip:1},
+  {n:'Kufstein',    la:47.58, lo:12.17, a:'end',   dx:-9,  dy:-5},
+  {n:'Innsbruck',   la:47.26, lo:11.40, a:'end',   dx:-9,  dy:2},
+  {n:'Neustift',    la:47.10, lo:11.31, a:'end',   dx:-9,  dy:14, big:1}
+];
+
+/* ---------- Hulpjes ---------- */
+function $(id){return document.getElementById(id)}
+function pad(n){return n<10?'0'+n:''+n}
+function nl(n){return n.toLocaleString('nl-NL')}
+
+var params = new URLSearchParams(location.search);
+function nu(){
+  var p = params.get('datum');                    // test: ?datum=2027-07-04
+  if(p && /^\d{4}-\d{2}-\d{2}$/.test(p)){
+    var s=p.split('-'); return new Date(+s[0], +s[1]-1, +s[2], 12, 0, 0);
+  }
+  return new Date();
+}
+function dagStart(d){return new Date(d.getFullYear(), d.getMonth(), d.getDate())}
+var TOTAAL = Math.round((TARGET - START)/864e5);
+
+/* ---------- Aftellen ---------- */
+var feestGestart = false;
+function tik(){
+  var n = nu();
+  var dagen = Math.round((TARGET - dagStart(n))/864e5);
+  var ms = TARGET - n;
+  var uren = Math.max(0, Math.floor(ms/36e5));
+
+  var getal = $('trailerGetal'), label = $('trailerLabel');
+  if(dagen > 0){
+    getal.textContent = dagen;
+    label.textContent = dagen === 1 ? 'DAG' : 'DAGEN';
+    getal.setAttribute('font-size', dagen > 999 ? 34 : 46);
+    $('cWeken').textContent = Math.floor(dagen/7);
+    $('cDagen').textContent = dagen % 7;
+    $('cUren').textContent  = nl(uren);
+    $('kop').textContent = dagen === 1 ? 'Morgen is het zover!' : 'Naar Stubaital';
+    $('sub').textContent = 'Huttentocht Stubaier Höhenweg · Oostenrijk';
+    document.body.classList.remove('feest');
+  } else if(dagen === 0){
+    getal.textContent = 'NU!'; label.textContent = 'VERTREK';
+    $('cWeken').textContent = 0; $('cDagen').textContent = 0; $('cUren').textContent = 0;
+    $('kop').textContent = 'Vandaag is het zover!';
+    $('sub').textContent = 'Goede reis en veel plezier op de Höhenweg! 🏔️';
+    document.body.classList.add('feest');
+    if(!feestGestart){ feestGestart = true; confetti(); }
+  } else {
+    getal.textContent = '🏔️'; label.textContent = 'ONDERWEG';
+    $('cWeken').textContent = '–'; $('cDagen').textContent = Math.abs(dagen); $('cUren').textContent = '–';
+    $('kop').textContent = 'De tocht is begonnen';
+    $('sub').textContent = Math.abs(dagen) + ' dag' + (Math.abs(dagen)===1?'':'en') + ' geleden vertrokken';
+  }
+  voortgang(Math.min(1, Math.max(0, (TOTAAL - Math.max(0,dagen)) / TOTAAL)));
+}
+
+/* ---------- Kaart ---------- */
+var W=300, H=380, MARGE=26;
+var laMax=52.45, laMin=46.95, loMin=5.2, loMax=12.9;
+var cosf = Math.cos(49.7*Math.PI/180);
+var kx = (W-2*MARGE)/((loMax-loMin)*cosf);
+var ky = (H-2*MARGE)/(laMax-laMin);
+var k = Math.min(kx, ky);
+var offX = (W - (loMax-loMin)*cosf*k)/2, offY = (H - (laMax-laMin)*k)/2;
+function proj(la,lo){ return [offX + (lo-loMin)*cosf*k, offY + (laMax-la)*k]; }
+
+function route(){
+  var pts = STEDEN.map(function(s){return proj(s.la,s.lo)});
+  var d = 'M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);
+  for(var i=0;i<pts.length-1;i++){
+    var p0=pts[Math.max(0,i-1)], p1=pts[i], p2=pts[i+1], p3=pts[Math.min(pts.length-1,i+2)];
+    var c1x=p1[0]+(p2[0]-p0[0])/6, c1y=p1[1]+(p2[1]-p0[1])/6;
+    var c2x=p2[0]-(p3[0]-p1[0])/6, c2y=p2[1]-(p3[1]-p1[1])/6;
+    d += ' C'+[c1x,c1y,c2x,c2y,p2[0],p2[1]].map(function(v){return v.toFixed(1)}).join(' ');
+  }
+  $('routeBasis').setAttribute('d', d);
+  $('routeKlaar').setAttribute('d', d);
+
+  // subtiel raster
+  var g='', i2;
+  for(i2=1;i2<6;i2++){ g += '<line x1="'+(i2*W/6)+'" y1="0" x2="'+(i2*W/6)+'" y2="'+H+'"/>'; }
+  for(i2=1;i2<8;i2++){ g += '<line x1="0" y1="'+(i2*H/8)+'" x2="'+W+'" y2="'+(i2*H/8)+'"/>'; }
+  $('grid').innerHTML = g;
+
+  var s='';
+  STEDEN.forEach(function(c,idx){
+    var p=pts[idx];
+    var r = c.big ? 5 : (c.skip ? 2 : 3.6);
+    var fill = idx===0 ? '#5fd0a0' : (idx===STEDEN.length-1 ? '#ffffff' : '#cfe3f0');
+    s += '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+r+'" fill="'+fill+'" stroke="#16344a" stroke-width="1.5"/>';
+    if(c.a){
+      s += '<text class="lbl'+(c.big?' big':'')+'" x="'+(p[0]+c.dx).toFixed(1)+'" y="'+(p[1]+c.dy).toFixed(1)+'" text-anchor="'+c.a+'">'+c.n+'</text>';
+    }
+  });
+  // vlaggetje op de bestemming
+  var e=pts[pts.length-1];
+  s += '<text x="'+(e[0]+16)+'" y="'+(e[1]+1)+'" text-anchor="middle" dominant-baseline="central" font-size="18">🏔️</text>';
+  $('steden').innerHTML = s;
+}
+
+function voortgang(p){
+  var basis = $('routeBasis');
+  var L = basis.getTotalLength();
+  var pt = basis.getPointAtLength(L*p);
+  $('routeKlaar').setAttribute('stroke-dasharray', (p*1000).toFixed(1)+' 1000');
+  $('auto').setAttribute('transform', 'translate('+pt.x.toFixed(1)+','+pt.y.toFixed(1)+')');
+  var rest = Math.round(ROUTE_KM*(1-p)/10)*10;
+  $('kmTekst').textContent = 'Apeldoorn → Neustift im Stubaital · nog ± '+nl(rest)+' km (schatting)';
+}
+
+/* ---------- Foto's ---------- */
+var volgorde = FOTOS.slice().sort(function(){return Math.random()-.5});
+var fi = -1, laag = 0, timer = null, fouten = 0, laatsteGelukt = false;
+function url(naam){ return 'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(naam)+'?width=1280'; }
+function titel(naam){ return naam.replace(/\.jpe?g$/i,'').replace(/\s*\(\d+\)\s*$/,'').replace(/-n$/,'').replace(/-/g,' '); }
+function maakDots(){
+  $('dots').innerHTML = volgorde.map(function(){return '<i></i>'}).join('');
+}
+function toonFoto(i){
+  var naam = volgorde[i];
+  var oud = $('f'+laag), nieuw = $('f'+(1-laag));
+  var klaar = new Image();
+  klaar.onload = function(){
+    nieuw.src = klaar.src;
+    nieuw.classList.add('on'); oud.classList.remove('on');
+    laag = 1-laag;
+    $('fotoTitel').textContent = titel(naam);
+    $('fotoLink').href = 'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(naam.replace(/ /g,'_'));
+    $('fotoLeeg').style.display = 'none';
+    var d = $('dots').children; for(var j=0;j<d.length;j++) d[j].className = j===i?'on':'';
+    fouten = 0; laatsteGelukt = true;
+  };
+  klaar.onerror = function(){
+    fouten++;
+    if(fouten < volgorde.length) volgendeFoto(true);
+    else if(!laatsteGelukt){ $('fotoLeeg').style.display='grid'; $('fotoLeeg').textContent='Foto\u2019s niet beschikbaar. Probeer het later opnieuw met internet.'; }
+  };
+  klaar.src = url(naam);
+}
+function volgendeFoto(stil){
+  fi = (fi+1) % volgorde.length;
+  toonFoto(fi);
+  if(!stil) planFoto();
+}
+function planFoto(){ clearInterval(timer); timer = setInterval(function(){ volgendeFoto(true); }, 8000); }
+$('foto').addEventListener('click', function(e){ if(e.target.closest('a')) return; volgendeFoto(false); });
+
+/* ---------- Weer ---------- */
+var WMO = function(c){
+  if(c===0) return ['☀️','Zonnig'];
+  if(c===1) return ['🌤️','Overwegend helder'];
+  if(c===2) return ['⛅','Half bewolkt'];
+  if(c===3) return ['☁️','Bewolkt'];
+  if(c===45||c===48) return ['🌫️','Mist'];
+  if(c>=51&&c<=57) return ['🌦️','Motregen'];
+  if(c>=61&&c<=67) return ['🌧️','Regen'];
+  if(c>=71&&c<=77) return ['🌨️','Sneeuw'];
+  if(c>=80&&c<=82) return ['🌦️','Buien'];
+  if(c===85||c===86) return ['🌨️','Sneeuwbuien'];
+  if(c>=95) return ['⛈️','Onweer'];
+  return ['🌡️','Wisselend'];
+};
+function tekenWeer(w, t, offline){
+  var cu = w.current, dl = w.daily;
+  var wc = WMO(cu.weather_code);
+  $('wIco').textContent = wc[0];
+  $('wTemp').textContent = Math.round(cu.temperature_2m)+'°';
+  $('wTxt').textContent = wc[1]+' · voelt als '+Math.round(cu.apparent_temperature)+'° · wind '+Math.round(cu.wind_speed_10m)+' km/u';
+  var h='';
+  for(var i=0;i<dl.time.length && i<5;i++){
+    var dd = new Date(dl.time[i]+'T12:00:00');
+    var nm = i===0 ? 'Vandaag' : dd.toLocaleDateString('nl-NL',{weekday:'short'}).replace('.','');
+    var r = dl.precipitation_probability_max ? dl.precipitation_probability_max[i] : null;
+    h += '<div class="dag"><div class="n">'+nm+'</div><div class="e">'+WMO(dl.weather_code[i])[0]+'</div>'+
+         '<div class="mx">'+Math.round(dl.temperature_2m_max[i])+'°</div><div class="mn">'+Math.round(dl.temperature_2m_min[i])+'°</div>'+
+         '<div class="r">'+(r!=null && r>=20 ? '💧'+r+'%' : '')+'</div></div>';
+  }
+  $('wDagen').innerHTML = h;
+  var d = new Date(t);
+  $('wStatus').textContent = (offline ? 'Offline, laatst bijgewerkt ' : 'Bijgewerkt ') +
+    d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'})+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+}
+function laadWeer(){
+  var api = 'https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+
+    '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m'+
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'+
+    '&timezone=Europe%2FBerlin&forecast_days=5';
+  fetch(api).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(w){
+    var t = Date.now();
+    try{ localStorage.setItem('stubai-weer', JSON.stringify({t:t,w:w})); }catch(e){}
+    tekenWeer(w, t, false);
+  }).catch(function(){
+    try{
+      var o = JSON.parse(localStorage.getItem('stubai-weer'));
+      if(o && o.w) { tekenWeer(o.w, o.t, true); return; }
+    }catch(e){}
+    $('wTxt').textContent = 'Weer niet beschikbaar zonder internet';
+  });
+}
+
+/* ---------- Confetti ---------- */
+function confetti(){
+  var c = $('confetti'), x = c.getContext('2d');
+  c.style.display = 'block';
+  c.width = innerWidth*devicePixelRatio; c.height = innerHeight*devicePixelRatio;
+  var kl = ['#ffb454','#5fd0a0','#e2564a','#7fc4ff','#fff'];
+  var ps = [];
+  for(var i=0;i<140;i++) ps.push({x:Math.random()*c.width, y:-Math.random()*c.height, v:2+Math.random()*4, s:6+Math.random()*8, r:Math.random()*6, c:kl[i%kl.length]});
+  var frames = 0;
+  (function loop(){
+    x.clearRect(0,0,c.width,c.height);
+    ps.forEach(function(p){ p.y += p.v*devicePixelRatio; p.r += .1; p.x += Math.sin(p.r)*1.5;
+      x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle=p.c; x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); x.restore(); });
+    if(++frames < 420) requestAnimationFrame(loop); else c.style.display='none';
+  })();
+}
+
+/* ---------- Start ---------- */
+route();
+maakDots();
+tik(); setInterval(tik, 1000);
+volgendeFoto(false);
+laadWeer();
+document.addEventListener('visibilitychange', function(){ if(!document.hidden){ tik(); laadWeer(); } });
+setInterval(laadWeer, 30*60*1000);
+
+if('serviceWorker' in navigator){
+  addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+}
+})();
+</script>
+</body>
+</html>

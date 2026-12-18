@@ -1,0 +1,16 @@
+{
+  "name": "Stubaital Afteller",
+  "short_name": "Stubaital",
+  "description": "Aftellen naar de huttentocht over de Stubaier Höhenweg op 4 juli 2027",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e2433",
+  "theme_color": "#0e2433",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
