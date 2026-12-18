@@ -12,6 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="leaflet.css">
 <style>
 :root{
   --bg:#0e2433; --card:#16344a; --card2:#1b4059; --ink:#f4f1ea; --muted:#9db6c8;
@@ -45,11 +46,18 @@ a{color:inherit}
 .card h2{margin:0;padding:14px 16px 0;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .card .meta{padding:2px 16px 10px;font-size:13px;color:var(--muted)}
 
-/* Kaart */
-#map{display:block;width:100%;height:auto}
-#map text{font-family:inherit}
-.lbl{font-size:11px;fill:#e8f0f6;paint-order:stroke;stroke:#16344a;stroke-width:3px;stroke-linejoin:round}
-.lbl.big{font-size:12.5px;font-weight:700;fill:#fff}
+/* Kaart (Google Maps-achtig) */
+#map{height:430px;width:100%;background:#e8eaed;z-index:0}
+.leaflet-container{font-family:inherit}
+.carpin{width:34px;height:34px;border-radius:50%;background:#fff;border:3px solid #ffb454;box-shadow:0 2px 8px rgba(0,0,0,.4);display:grid;place-items:center;font-size:18px}
+.pin{width:26px;height:26px;background:#ea4335;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);position:relative}
+.pin::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#fff;left:7px;top:7px}
+.dot{width:18px;height:18px;border-radius:50%;background:#fff;border:5px solid #34a853;box-shadow:0 1px 5px rgba(0,0,0,.4)}
+.leaflet-tooltip.stad{background:#fff;color:#202124;border:0;border-radius:8px;box-shadow:0 1px 6px rgba(0,0,0,.35);font-weight:600;font-size:12px;padding:3px 7px}
+.leaflet-tooltip.stad::before{display:none}
+.dragknop{width:34px;height:34px;border-radius:8px;border:0;background:#fff;font-size:17px;box-shadow:0 1px 5px rgba(0,0,0,.4)}
+.dragknop.aan{background:#ffb454}
+.kaartstatus{padding:8px 16px 12px;font-size:12px;color:var(--muted)}
 
 /* Foto's */
 .foto{position:relative;aspect-ratio:16/11;background:linear-gradient(160deg,#2a5d7e,#16344a);cursor:pointer;user-select:none}
@@ -167,17 +175,8 @@ footer{margin:22px 20px 0;font-size:11.5px;line-height:1.5;color:var(--muted);te
 <section class="card">
   <h2>Onderweg</h2>
   <div class="meta" id="kmTekst">Apeldoorn → Neustift im Stubaital</div>
-  <svg id="map" viewBox="0 0 300 380" role="img" aria-label="Gestileerde kaart van de route van Apeldoorn naar Stubaital">
-    <defs>
-      <radialGradient id="kaartglow" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#2a5d7e" stop-opacity=".55"/><stop offset="1" stop-color="#16344a" stop-opacity="0"/></radialGradient>
-    </defs>
-    <rect width="300" height="380" fill="url(#kaartglow)"/>
-    <g id="grid" stroke="rgba(255,255,255,.06)" stroke-width="1"></g>
-    <path id="routeBasis" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 9"/>
-    <path id="routeKlaar" fill="none" stroke="#ffb454" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" pathLength="1000" stroke-dasharray="0 1000"/>
-    <g id="steden"></g>
-    <g id="auto"><circle r="13" fill="#ffb454" opacity=".25" class="puls" style="transform-box:fill-box;transform-origin:center"/><text id="autoEmoji" text-anchor="middle" dominant-baseline="central" font-size="19">🚗</text></g>
-  </svg>
+  <div id="map" role="img" aria-label="Kaart met de route van Apeldoorn naar Stubaital"></div>
+  <div class="kaartstatus" id="kaartStatus"></div>
 </section>
 
 <!-- Foto's -->
@@ -210,6 +209,7 @@ footer{margin:22px 20px 0;font-size:11.5px;line-height:1.5;color:var(--muted);te
 </footer>
 </main>
 
+<script src="leaflet.js"></script>
 <script>
 (function(){
 'use strict';
@@ -234,22 +234,6 @@ var FOTOS = [
   'Sulzenau Alm (29926857295).jpg'
 ];
 
-// Gestileerde route (lat, lon) van Apeldoorn naar Neustift via A50/A12/A3/A9/A8/A12/A13
-var STEDEN = [
-  {n:'Apeldoorn',   la:52.21, lo:5.97,  a:'start', dx:10,  dy:-8, big:1},
-  {n:'Arnhem',      la:51.98, lo:5.91,  skip:1},
-  {n:'Oberhausen',  la:51.47, lo:6.85,  skip:1},
-  {n:'Köln',        la:50.94, lo:6.96,  a:'end',   dx:-9,  dy:4},
-  {n:'Frankfurt',   la:50.11, lo:8.68,  a:'end',   dx:-9,  dy:4},
-  {n:'Würzburg',    la:49.79, lo:9.93,  skip:1},
-  {n:'Nürnberg',    la:49.45, lo:11.08, a:'end',   dx:-9,  dy:4},
-  {n:'Ingolstadt',  la:48.76, lo:11.42, skip:1},
-  {n:'München',     la:48.14, lo:11.58, a:'end',   dx:-9,  dy:4},
-  {n:'Rosenheim',   la:47.86, lo:12.12, skip:1},
-  {n:'Kufstein',    la:47.58, lo:12.17, a:'end',   dx:-9,  dy:-5},
-  {n:'Innsbruck',   la:47.26, lo:11.40, a:'end',   dx:-9,  dy:2},
-  {n:'Neustift',    la:47.10, lo:11.31, a:'end',   dx:-9,  dy:14, big:1}
-];
 
 /* ---------- Hulpjes ---------- */
 function $(id){return document.getElementById(id)}
@@ -303,57 +287,88 @@ function tik(){
 }
 
 /* ---------- Kaart ---------- */
-var W=300, H=380, MARGE=26;
-var laMax=52.45, laMin=46.95, loMin=5.2, loMax=12.9;
-var cosf = Math.cos(49.7*Math.PI/180);
-var kx = (W-2*MARGE)/((loMax-loMin)*cosf);
-var ky = (H-2*MARGE)/(laMax-laMin);
-var k = Math.min(kx, ky);
-var offX = (W - (loMax-loMin)*cosf*k)/2, offY = (H - (laMax-laMin)*k)/2;
-function proj(la,lo){ return [offX + (lo-loMin)*cosf*k, offY + (laMax-la)*k]; }
+var kaart, routePts=null, cum=[], routeLen=0, routeKm=ROUTE_KM, pending=0, laatsteP=-1;
+var klaarLijn, autoMarker;
+// Tussenpunten (lon, lat); de echte wegligging komt van de routeservice
+var WAYPOINTS = [[5.9694,52.2112],[8.6821,50.1109],[11.0767,49.4521],[11.5820,48.1351],[11.4041,47.2692],[11.3153,47.1096]];
 
-function route(){
-  var pts = STEDEN.map(function(s){return proj(s.la,s.lo)});
-  var d = 'M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);
-  for(var i=0;i<pts.length-1;i++){
-    var p0=pts[Math.max(0,i-1)], p1=pts[i], p2=pts[i+1], p3=pts[Math.min(pts.length-1,i+2)];
-    var c1x=p1[0]+(p2[0]-p0[0])/6, c1y=p1[1]+(p2[1]-p0[1])/6;
-    var c2x=p2[0]-(p3[0]-p1[0])/6, c2y=p2[1]-(p3[1]-p1[1])/6;
-    d += ' C'+[c1x,c1y,c2x,c2y,p2[0],p2[1]].map(function(v){return v.toFixed(1)}).join(' ');
-  }
-  $('routeBasis').setAttribute('d', d);
-  $('routeKlaar').setAttribute('d', d);
-
-  // subtiel raster
-  var g='', i2;
-  for(i2=1;i2<6;i2++){ g += '<line x1="'+(i2*W/6)+'" y1="0" x2="'+(i2*W/6)+'" y2="'+H+'"/>'; }
-  for(i2=1;i2<8;i2++){ g += '<line x1="0" y1="'+(i2*H/8)+'" x2="'+W+'" y2="'+(i2*H/8)+'"/>'; }
-  $('grid').innerHTML = g;
-
-  var s='';
-  STEDEN.forEach(function(c,idx){
-    var p=pts[idx];
-    var r = c.big ? 5 : (c.skip ? 2 : 3.6);
-    var fill = idx===0 ? '#5fd0a0' : (idx===STEDEN.length-1 ? '#ffffff' : '#cfe3f0');
-    s += '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+r+'" fill="'+fill+'" stroke="#16344a" stroke-width="1.5"/>';
-    if(c.a){
-      s += '<text class="lbl'+(c.big?' big':'')+'" x="'+(p[0]+c.dx).toFixed(1)+'" y="'+(p[1]+c.dy).toFixed(1)+'" text-anchor="'+c.a+'">'+c.n+'</text>';
-    }
-  });
-  // vlaggetje op de bestemming
-  var e=pts[pts.length-1];
-  s += '<text x="'+(e[0]+16)+'" y="'+(e[1]+1)+'" text-anchor="middle" dominant-baseline="central" font-size="18">🏔️</text>';
-  $('steden').innerHTML = s;
+function afstand(a,b){
+  var R=6371000, r=Math.PI/180, dLa=(b[0]-a[0])*r, dLo=(b[1]-a[1])*r;
+  var h=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)*Math.sin(dLo/2);
+  return 2*R*Math.asin(Math.sqrt(h));
 }
+function haalRoute(){
+  try{
+    var c = JSON.parse(localStorage.getItem('stubai-route-v1'));
+    if(c && c.pts && c.pts.length>50) return Promise.resolve(c);
+  }catch(e){}
+  var coords = WAYPOINTS.map(function(w){return w[0]+','+w[1]}).join(';');
+  var u = 'https://router.project-osrm.org/route/v1/driving/'+coords+'?overview=full&geometries=geojson';
+  var ctl = ('AbortController' in window) ? new AbortController() : null;
+  var to = setTimeout(function(){ if(ctl) ctl.abort(); }, 12000);
+  return fetch(u, ctl?{signal:ctl.signal}:{}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
+    clearTimeout(to);
+    var rt = j.routes[0];
+    var pts = rt.geometry.coordinates.map(function(c){ return [+c[1].toFixed(5), +c[0].toFixed(5)]; });
+    var res = {pts:pts, m:rt.distance, echt:true};
+    try{ localStorage.setItem('stubai-route-v1', JSON.stringify(res)); }catch(e){}
+    return res;
+  }).catch(function(){
+    clearTimeout(to);
+    return {pts:WAYPOINTS.map(function(w){return [w[1],w[0]]}), m:ROUTE_KM*1000, echt:false};
+  });
+}
+function kaartInit(){
+  if(!window.L){ $('kaartStatus').textContent='Kaart kon niet geladen worden.'; return; }
+  var mobiel = L.Browser.mobile;
+  kaart = L.map('map',{dragging:!mobiel, tap:false, scrollWheelZoom:false, zoomSnap:.25});
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    {subdomains:'abcd', maxZoom:17, attribution:'© OpenStreetMap · © CARTO'}).addTo(kaart);
+  kaart.setView([49.6,9.2],5);
+  if(mobiel){
+    var Knop = L.Control.extend({options:{position:'topright'}, onAdd:function(){
+      var b = L.DomUtil.create('button','dragknop'); b.textContent='✋'; b.title='Kaart verslepen';
+      L.DomEvent.disableClickPropagation(b);
+      b.onclick=function(){ if(kaart.dragging.enabled()){kaart.dragging.disable(); b.classList.remove('aan');} else {kaart.dragging.enable(); b.classList.add('aan');} };
+      return b; }});
+    new Knop().addTo(kaart);
+  }
+  var s = WAYPOINTS[0], e = WAYPOINTS[WAYPOINTS.length-1];
+  L.marker([s[1],s[0]],{icon:L.divIcon({className:'',html:'<div class="dot"></div>',iconSize:[18,18],iconAnchor:[9,9]})})
+    .bindTooltip('Apeldoorn',{permanent:true,direction:'right',offset:[10,0],className:'stad'}).addTo(kaart);
+  L.marker([e[1],e[0]],{icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[26,26],iconAnchor:[13,32]})})
+    .bindTooltip('Neustift im Stubaital',{permanent:true,direction:'left',offset:[-12,-14],className:'stad'}).addTo(kaart);
 
-function voortgang(p){
-  var basis = $('routeBasis');
-  var L = basis.getTotalLength();
-  var pt = basis.getPointAtLength(L*p);
-  $('routeKlaar').setAttribute('stroke-dasharray', (p*1000).toFixed(1)+' 1000');
-  $('auto').setAttribute('transform', 'translate('+pt.x.toFixed(1)+','+pt.y.toFixed(1)+')');
-  var rest = Math.round(ROUTE_KM*(1-p)/10)*10;
-  $('kmTekst').textContent = 'Apeldoorn → Neustift im Stubaital · nog ± '+nl(rest)+' km (schatting)';
+  haalRoute().then(function(r){
+    routePts = r.pts; routeKm = r.m/1000;
+    cum=[0]; for(var i=1;i<routePts.length;i++) cum.push(cum[i-1]+afstand(routePts[i-1],routePts[i]));
+    routeLen = cum[cum.length-1];
+    L.polyline(routePts,{color:'#fff',weight:10,opacity:1,lineJoin:'round'}).addTo(kaart);
+    L.polyline(routePts,{color:'#4285f4',weight:6,opacity:1,lineJoin:'round'}).addTo(kaart);
+    klaarLijn = L.polyline([],{color:'#9aa0a6',weight:6,opacity:1,lineJoin:'round'}).addTo(kaart);
+    autoMarker = L.marker(routePts[0],{icon:L.divIcon({className:'',html:'<div class="carpin">🚗</div>',iconSize:[34,34],iconAnchor:[17,17]}),zIndexOffset:1000}).addTo(kaart);
+    kaart.fitBounds(L.latLngBounds(routePts),{paddingTopLeft:[50,30],paddingBottomRight:[30,40]});
+    $('kaartStatus').textContent = r.echt ? 'Route over de weg (grijs = al gereden, blauw = nog te gaan).' : 'Route is een schatting: de routeservice was niet bereikbaar.';
+    voortgang(pending,true);
+  });
+}
+function voortgang(p, force){
+  pending = p;
+  if(!routePts) return;
+  if(p===laatsteP && !force) return;
+  laatsteP = p;
+  var doel = p*routeLen, i = 0, lo=0, hi=cum.length-1;
+  while(lo<hi){ var mid=(lo+hi+1)>>1; if(cum[mid]<=doel) lo=mid; else hi=mid-1; }
+  i = lo;
+  var pt = routePts[i];
+  if(i < routePts.length-1){
+    var seg = cum[i+1]-cum[i], f = seg>0 ? (doel-cum[i])/seg : 0;
+    pt = [routePts[i][0]+(routePts[i+1][0]-routePts[i][0])*f, routePts[i][1]+(routePts[i+1][1]-routePts[i][1])*f];
+  }
+  klaarLijn.setLatLngs(routePts.slice(0,i+1).concat([pt]));
+  autoMarker.setLatLng(pt);
+  var rest = Math.round(routeKm*(1-p)/10)*10;
+  $('kmTekst').textContent = 'Apeldoorn → Neustift im Stubaital · nog ± '+nl(rest)+' km';
 }
 
 /* ---------- Foto's ---------- */
@@ -464,7 +479,7 @@ function confetti(){
 }
 
 /* ---------- Start ---------- */
-route();
+kaartInit();
 maakDots();
 tik(); setInterval(tik, 1000);
 volgendeFoto(false);
